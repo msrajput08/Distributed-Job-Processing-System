@@ -91,6 +91,12 @@ def main():
                 time.sleep(1)
             else:raise AssertionError("Two active workers not observed")
             req("/jobs/"+job,token=admin)
+    matching=req("/jobs?query="+job[:8]+"&order=oldest",token=token)
+    assert matching["totalElements"]==1 and matching["content"][0]["id"]==job
+    assert req("/jobs?query="+job[:8],token=other)["totalElements"]==0
+    history=req("/jobs/history",token=token)
+    assert len(history)==14 and sum(x["completed"] for x in history)>=22
+    assert sum(x["deadLetter"] for x in history)==2
     stats=req("/jobs/stats",token=token)
     assert stats["completed"]>=22 and stats["counts"]["CANCELLED"]==1
     assert stats["counts"]["DEAD_LETTER"]==1

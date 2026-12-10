@@ -25,7 +25,12 @@ public class JobService {
   Job j=(lock?jobs.lock(id):jobs.findById(id)).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Job not found"));
   if(!actor.admin()&&!j.ownerId.equals(actor.id()))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Job not found");return j;
  }
- @Transactional(readOnly=true) public Page<JobDto.View> list(Actor a,Job.Status status,Job.Type type,int page,int size){return jobs.search(a.admin(),a.id(),status,type,PageRequest.of(page,size)).map(JobDto.View::of);}
+ @Transactional(readOnly=true) public Page<JobDto.View> list(Actor a,Job.Status status,Job.Type type,String query,String order,int page,int size){
+  String prefix=query.strip().toLowerCase(Locale.ROOT);
+  if(!prefix.matches("[0-9a-f-]{0,36}"))throw new IllegalArgumentException("Search must be a UUID prefix");
+  Sort.Direction direction=switch(order){case "newest"->Sort.Direction.DESC;case "oldest"->Sort.Direction.ASC;default->throw new IllegalArgumentException("Invalid sort");};
+  return jobs.search(a.admin(),a.id(),status,type,prefix,PageRequest.of(page,size,Sort.by(direction,"createdAt","id"))).map(JobDto.View::of);
+ }
  @Transactional(readOnly=true) public Map<String,Object> detail(Actor a,UUID id){Job j=accessible(a,id,false);return Map.of("job",JobDto.View.of(j),"history",events.findByJobIdOrderByIdAsc(id));}
  @Transactional public JobDto.View cancel(Actor a,UUID id){
   Job j=accessible(a,id,true);if(!JobLifecycle.allowed(j.status,CANCELLED))throw new ResponseStatusException(HttpStatus.CONFLICT,"Job cannot be cancelled in its current state");lifecycle.move(j,CANCELLED,"Cancelled by user");return JobDto.View.of(j);
@@ -33,6 +38,15 @@ public class JobService {
  @Transactional public JobDto.View replay(Actor a,UUID id){
   Job j=accessible(a,id,true);if(j.status!=FAILED&&j.status!=DEAD_LETTER)throw new ResponseStatusException(HttpStatus.CONFLICT,"Only failed or dead-letter jobs can be replayed");
   j.attempts=0;j.dueAt=Instant.now();j.publishedAt=null;j.error=null;j.result=null;j.durationMs=null;j.startedAt=null;j.finishedAt=null;j.workerId=null;lifecycle.move(j,QUEUED,"Manual replay");return JobDto.View.of(j);
+ }
+ @Transactional(readOnly=true) public List<Map<String,Object>> history(Actor a){
+  var today=java.time.LocalDate.now(java.time.ZoneOffset.UTC);var first=today.minusDays(13);
+  Map<String,Map<String,Object>> days=new LinkedHashMap<>();
+  for(int i=0;i<14;i++){String day=first.plusDays(i).toString();Map<String,Object> row=new LinkedHashMap<>();row.put("date",day);row.put("completed",0L);row.put("deadLetter",0L);days.put(day,row);}
+  for(Object[] row:jobs.executionHistory(a.admin(),a.id(),first.atStartOfDay(java.time.ZoneOffset.UTC).toInstant())){
+   var day=days.get(row[0].toString());if(day!=null)day.put("COMPLETED".equals(row[1].toString())?"completed":"deadLetter",((Number)row[2]).longValue());
+  }
+  return new ArrayList<>(days.values());
  }
  @Transactional(readOnly=true) public Map<String,Object> stats(Actor a){
   Map<String,Long> counts=new LinkedHashMap<>();for(Job.Status s:Job.Status.values())counts.put(s.name(),0L);
