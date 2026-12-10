@@ -1,3 +1,3 @@
-# Distributed Job Processing System
+# JobFlow
 
-A Java 21 and React portfolio project. Implementation and verification status will be documented in this repository.
+Distributed job processing system — implementation in progress; verification pending.
