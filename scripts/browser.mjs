@@ -44,9 +44,16 @@ try {
  await page.getByText('Active',{exact:true}).first().waitFor();
  await page.screenshot({path:'evidence/workers.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
- await page.getByRole('button',{name:'Menu'}).click();
- await page.getByRole('link',{name:'Overview',exact:true}).click();
+ const mobileMenu=page.getByRole('button',{name:'Toggle navigation',exact:true});
+ const mobileNav=page.getByRole('navigation');
+ await mobileMenu.waitFor({state:'visible'});
+ assert.equal(await mobileNav.isVisible(),false,'Mobile sidebar should initially be closed');
+ await mobileMenu.click();
+ await mobileNav.waitFor({state:'visible'});
+ await mobileNav.getByRole('link',{name:'Overview',exact:true}).click();
  await page.getByRole('heading',{name:'Overview',exact:true}).waitFor();
+ await page.waitForURL(base+'/');
+ await mobileNav.waitFor({state:'hidden'});
  await page.screenshot({path:'evidence/mobile-overview.png',fullPage:true});
  assert.deepEqual(errors,[]);
  console.log('Browser verification passed: registration, submission, result, deep-link reload, logout, protected route, admin login, workers and mobile navigation');

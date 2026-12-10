@@ -2,7 +2,7 @@
 
 A Java 21 and React application for submitting, scheduling and monitoring background jobs. The API and worker are separate Spring Boot processes; multiple worker replicas share Redis Streams consumer groups and PostgreSQL state.
 
-**Verification evidence:** [Run #3](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48589599632) passed the original corrected full workflow. [Run #11](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48590436420) passed Java tests, locked frontend build, production npm audit, Docker startup, expanded API integration and benchmark; browser setup failed on Ubuntu 26.04. The integration runner is now pinned to Ubuntu 24.04. See [testing status](docs/TESTING.md) and the [latest CI results](https://github.com/msrajput08/Distributed-Job-Processing-System/actions).
+**Verification evidence:** [Run #14](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48591408093) passed 19 Java unit tests, locked frontend installation, production npm audit, frontend lint/build, Docker startup, live API scenarios, worker crash and pending-message recovery, PostgreSQL persistence, proxy checks and benchmark. Chromium ran successfully; the remaining mobile browser assertion used the wrong accessible button name and has been corrected without changing application behavior. See [testing status](docs/TESTING.md) and [latest CI results](https://github.com/msrajput08/Distributed-Job-Processing-System/actions).
 
 ## Problem
 
@@ -117,7 +117,7 @@ A real CI benchmark of 100 SHA-256 jobs (`abc` payload), two worker replicas (tw
 
 ## Screenshots
 
-The CI browser test captures actual Chromium screenshots of the submit form, completed job, overview, worker monitoring and mobile overview. The initial browser installation failed on Ubuntu 26.04; the workflow now uses Ubuntu 24.04. Successful captures are uploaded as the `verification-evidence` artifact on the corresponding [Actions run](https://github.com/msrajput08/Distributed-Job-Processing-System/actions). No fabricated images are used.
+The CI browser test captures actual Chromium screenshots of the submit form, completed job, overview, worker monitoring and mobile overview. The workflow uses Ubuntu 24.04, which successfully ran Chromium in runs #13 and #14. Those runs captured four desktop screenshots before the mobile locator failure; the corrected test preserves those checks and adds explicit mobile sidebar assertions. Successful captures are uploaded as the `verification-evidence` artifact on the corresponding [Actions run](https://github.com/msrajput08/Distributed-Job-Processing-System/actions). No fabricated images are used.
 
 ## Limitations and next steps
 
@@ -129,7 +129,7 @@ The CI browser test captures actual Chromium screenshots of the submit form, com
 - Redis DLQ notification stream and database history require retention policy for long-running deployments; replay is DB-driven.
 - Dashboard recent activity shows the latest eight jobs; a separate owner-scoped 14-day chart counts completed and dead-letter events. Search uses UUID prefixes across all matching rows; sorting is newest/oldest.
 - npm dependency lockfile is committed and CI/Docker use npm ci. The production npm audit passed; this is not a comprehensive security certification.
-- Real API integration and lightweight workload benchmarks passed. Browser and extended crash-recovery outcomes must be checked in the latest CI run.
+- Real API integration, worker interruption recovery, pending-entry reclamation, database restart persistence and lightweight benchmarks passed. Check the latest CI for the corrected mobile browser assertion.
 
 ## Documentation
 
