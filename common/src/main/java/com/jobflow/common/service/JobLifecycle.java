@@ -15,7 +15,8 @@ public class JobLifecycle {
    case SCHEDULED,RETRYING -> to==QUEUED || to==CANCELLED;
    case QUEUED -> to==PROCESSING || to==CANCELLED;
    case PROCESSING -> to==COMPLETED || to==FAILED || to==RETRYING || to==DEAD_LETTER;
-   case FAILED,DEAD_LETTER -> to==QUEUED;
+   case FAILED -> to==QUEUED || to==DEAD_LETTER;
+   case DEAD_LETTER -> to==QUEUED;
    default -> false;
   };
  }
@@ -50,5 +51,5 @@ public class JobLifecycle {
   return j.status==QUEUED?Optional.of(j.priority):Optional.empty();
  }
  @Transactional public void published(UUID id){jobs.lock(id).filter(j->j.status==QUEUED).ifPresent(j->j.publishedAt=Instant.now());}
- @Transactional public void heartbeat(String id){if(workers.heartbeat(id,Instant.now())==0){WorkerInfo w=new WorkerInfo();w.id=id;w.heartbeat=Instant.now();workers.save(w);}}
+ @Transactional public void heartbeat(String id){workers.upsertHeartbeat(id,Instant.now());}
 }
