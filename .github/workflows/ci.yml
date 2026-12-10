@@ -31,7 +31,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
   integration:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [backend, frontend]
     timeout-minutes: 20
     steps:
@@ -51,6 +51,10 @@ jobs:
           COMPOSE_TESTS: '1'
           API_URL: http://127.0.0.1:3000/api
         run: python3 scripts/smoke.py
+      - name: Worker interruption and persistence recovery
+        env:
+          API_URL: http://127.0.0.1:3000/api
+        run: python3 scripts/crash_recovery.py
       - name: Check frontend proxy
         run: |
           docker compose exec -T frontend nginx -t
@@ -65,6 +69,8 @@ jobs:
           lscpu > evidence/environment.txt
           free -h >> evidence/environment.txt
           docker compose images >> evidence/environment.txt
+          echo 'Workers: 2 replicas, concurrency: 2; workload: SHA256 of abc' >> evidence/environment.txt
+          cat evidence/environment.txt
           set -o pipefail
           python3 scripts/load.py --jobs 100 --clients 8 | tee evidence/benchmark.json
       - name: Browser verification and screenshots
