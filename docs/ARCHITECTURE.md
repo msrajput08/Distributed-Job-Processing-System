@@ -35,5 +35,8 @@ Dead-letter rows are the canonical replay queue; dispatcher also publishes a Red
 
 Worker IDs are per process start; heartbeat every five seconds, inactive after 30 seconds. Successful and failed counters count execution attempts, not distinct jobs. No external effects are performed by handlers, so duplicate computation is safe; the token prevents stale writes. This is at-least-once delivery with idempotent state updates, not exactly-once execution.
 
+## Dashboard analytics and search
+Owner-scoped queries provide paginated UUID-prefix search and stable createdAt/id sorting. The execution-history endpoint aggregates completed and dead-letter events by UTC date over 14 days. The frontend rejects stale polling responses after route/filter changes. Current-status dashboard metrics and historical event counts intentionally differ when a job is replayed.
+
 ## Operational boundaries
 One producer baseline, local deployment, short bounded payloads, no arbitrary code execution. No dedicated outbox, no distributed transaction, no automatic retention or strict starvation prevention. See README for production hardening.

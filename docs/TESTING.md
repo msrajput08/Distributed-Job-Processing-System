@@ -1,20 +1,34 @@
 # Testing and verification
 
-## Status at initial implementation
-No Java build, frontend build, Docker execution, integration test or benchmark was observed locally. The environment had Java 21 and Node 22 but no Maven, Docker, PostgreSQL or Redis and could not resolve external package repositories. GitHub Actions is configured; consult the actual workflow run and logs for evidence. No numeric coverage or performance is claimed.
+## Evidence from GitHub Actions, 10 December 2026
 
-## Automated test definitions
-- JobHandlersTest: real checksum, text analysis, CSV, aggregation, JSON and validation cases.
-- JobLifecycleTest: transitions, duplicate claims/finalization, retries, dead letter, abandoned lease, scheduled and cancelled jobs.
-- JobServiceTest: creation, ownership, validation.
-- AuthControllerTest: BCrypt, signed JWT and invalid login.
-- scripts/smoke.py: live HTTP test for unauthenticated/forbidden access, separate account ownership, checksum, retry exhaustion, replay, scheduling, cancellation and concurrent submissions. COMPOSE_TESTS=1 adds Redis duplicate delivery and worker stop/restart; admin credentials enable worker count assertions.
-- scripts/load.py: real end-to-end throughput and mean handler duration; prints client environment and concurrent clients.
+- [Run #2](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48581858979): Java and frontend passed; Docker startup failed because frontend health probe was unhealthy. Logs did not establish the exact IPv6 resolution cause. Explicit IPv4 probe and Nginx listener/proxy corrections were applied.
+- [Run #3](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48589599632): all three jobs succeeded; six containers healthy (PostgreSQL, Redis, producer, two workers, frontend); expanded smoke assertions passed.
+- [Run #10](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48590058378): backend 19 tests, zero failures/errors/skips; npm ci, production npm audit (zero reported vulnerabilities), ESLint and Vite build passed; Docker startup, API smoke, Nginx/proxy checks and benchmark passed. Chromium installation failed because ubuntu-latest resolved to Ubuntu 26.04, unsupported by the pinned Playwright version.
+- [Run #11](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48590436420): backend, frontend, Docker, enhanced API integration (including server search, sorting, 14-day history), proxy and benchmark passed; same browser setup failure. Integration runner now pinned to Ubuntu 24.04.
+- [Latest CI](https://github.com/msrajput08/Distributed-Job-Processing-System/actions): includes the browser workflow, real worker kill and recovery test, PostgreSQL restart, and evidence upload. Consult actual job outcomes rather than assuming these new checks passed.
+
+## Automated test coverage
+
+19 unit tests across four suites: JobHandlersTest (8), JobLifecycleTest (6), JobServiceTest (3), AuthControllerTest (2). They cover five real handlers, validation, state transitions, claims, stale completion fencing, retries, DLQ, abandoned lease, ownership and authentication.
+
+Live smoke scenarios: all five handlers, authorization and ownership, invalid payloads, schedule, cancellation, automatic retry/exhaustion, DLQ notification and replay, concurrent submissions, duplicate Redis delivery, Redis outage/restart, worker stop/restart, admin monitoring, global UUID-prefix search, sorting and execution history. The browser script exercises actual UI registration, submission, checksum result, deep-link reload, logout, protected route, administrator login and mobile navigation.
+
+The crash-recovery integration test uses a temporary PostgreSQL trigger to delay completion in a disposable database, kills a worker after PROCESSING is committed, then checks retry on the other worker, reclaim and acknowledgement of the pending Redis entry and result persistence across a PostgreSQL restart. It does not change production handlers or weaken lease timing. Check the latest CI result for its execution evidence.
+
+## Benchmark observations
+
+| Run | Workload | Jobs | Clients | Worker replicas / threads | Jobs/s | Mean recorded execution duration |
+|---|---|---:|---:|---|---:|---:|
+| #10 | SHA-256 of abc | 100 | 8 | 2 / 2 per replica | 47.65 | 12.36 ms |
+| #11 | SHA-256 of abc | 100 | 8 | 2 / 2 per replica | 38.64 | 18.62 ms |
+
+Run #10 elapsed 2.0986 s. Runner environment from its actual uploaded environment.txt: Linux x86-64 (7.0.0-1020-azure), AMD EPYC 9V45, 4 vCPUs, 15 GiB RAM. PostgreSQL 16 and Redis 7.4 Compose images. Raw benchmark.json and environment.txt are in [run #10 verification-evidence](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48590058378/artifacts/16426737109). Run #11 values are in the integration log. Throughput includes job submission, asynchronous processing and polling; duration is recorded between claim and completion, not end-to-end latency. Do not generalize this to larger payloads or maximum production capacity.
 
 ## Reproduction
-Run mvn -B verify, then frontend npm install, npm run lint, npm run build. Configure .env and start docker compose up --build -d --scale worker=2. Run python3 scripts/smoke.py from root. To test Compose-specific steps, export admin credentials if desired and set COMPOSE_TESTS=1.
 
-## Remaining verification
-Actual worker crash during PROCESSING and lease recovery in live services, pending entry reclaim, Redis publication outage/recovery, concurrent multiworker utilization, browser interactions, mobile responsiveness, visual screenshots, dependency security audit, benchmark and CI outcome. The unit test simulates an expired lease; it is not evidence of a real process interruption mid-handler. The live stop/restart script checks queued-work recovery rather than a crash during processing.
+Run mvn -B verify; frontend npm ci, npm audit --omit=dev --audit-level=high, npm run lint, npm run build. Configure .env and start docker compose up --build -d --wait --scale worker=2. Run COMPOSE_TESTS=1 python3 scripts/smoke.py (export admin variables for admin assertions). Run python3 scripts/crash_recovery.py only in a disposable environment with two worker containers. Run python3 scripts/load.py --jobs 100 --clients 8. For browser reproduction use a supported Chromium host, install Playwright 1.56.1 and supply PLAYWRIGHT_MODULE pointing to its index.mjs; export admin credentials and run node scripts/browser.mjs. CI uploads the screenshots and benchmark JSON as verification-evidence.
 
-For a benchmark, record CPU/RAM, OS, Java version, DB/Redis versions, worker replicas/concurrency, job mix and payload size alongside load.py output. Do not use unmeasured resume metrics.
+## Remaining limitations
+
+No Java dependency CVE scanner, full penetration test, comprehensive cross-browser/device QA, high-volume soak test, production security configuration, or test coverage percentage is claimed. Production npm audit is a dependency check, not a security guarantee. CI tests and benchmark are reproducible evidence only for the checked commits and test conditions.

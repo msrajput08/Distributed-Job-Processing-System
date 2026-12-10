@@ -2,7 +2,7 @@
 
 A Java 21 and React application for submitting, scheduling and monitoring background jobs. The API and worker are separate Spring Boot processes; multiple worker replicas share Redis Streams consumer groups and PostgreSQL state.
 
-**Verification status:** Source implementation and automated test definitions are present. Local execution was blocked by an environment without Maven, Docker, PostgreSQL, Redis or external package-network access. See [testing status](docs/TESTING.md) before treating the application as verified. No benchmark or screenshots have been fabricated.
+**Verification evidence:** [Run #3](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48589599632) passed the original corrected full workflow. [Run #11](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48590436420) passed Java tests, locked frontend build, production npm audit, Docker startup, expanded API integration and benchmark; browser setup failed on Ubuntu 26.04. The integration runner is now pinned to Ubuntu 24.04. See [testing status](docs/TESTING.md) and the [latest CI results](https://github.com/msrajput08/Distributed-Job-Processing-System/actions).
 
 ## Problem
 
@@ -14,7 +14,7 @@ Long-running work should not block HTTP requests. JobFlow accepts a bounded payl
 - Five actual handlers: CSV summaries, text statistics, JSON validation and pretty-printing, SHA-256, numerical aggregation.
 - Future scheduling, three priority queues, cancellation before execution, retry and dead-letter replay.
 - Redis Streams consumer groups, duplicate-resistant database state transitions, pending entry reclamation, heartbeat monitoring.
-- React dashboard, status distribution, recent job activity, input/result inspection and execution history.
+- React dashboard, status distribution, 14-day UTC execution history, global UUID-prefix search, newest/oldest sorting, input/result inspection and recent activity.
 - Docker Compose, PostgreSQL initialization, OpenAPI UI, unit tests and executable integration scripts.
 
 ## Stack
@@ -76,7 +76,7 @@ java -jar producer/target/producer-1.0.0.jar
 java -jar worker/target/worker-1.0.0.jar
 # Separate terminal:
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -101,18 +101,23 @@ accounts 1 → many jobs; jobs 1 → many job_events; workers hold heartbeat and
 
 ```sh
 mvn -B verify
-cd frontend && npm install && npm run lint && npm run build
+cd frontend && npm ci && npm run lint && npm run build
 # From repository root, after starting Docker services:
 python3 scripts/smoke.py
 COMPOSE_TESTS=1 python3 scripts/smoke.py
+python3 scripts/crash_recovery.py # disposable Compose stack only
 python3 scripts/load.py --jobs 100 --clients 8
 ```
 
 For the optional admin assertions export ADMIN_EMAIL and ADMIN_PASSWORD before executing the smoke script. The integration script creates disposable accounts and jobs; run only on a development/test environment. GitHub Actions defines backend, frontend and Compose integration jobs. See the [Actions tab](https://github.com/msrajput08/Distributed-Job-Processing-System/actions) for actual run outcomes.
 
+## Measured performance
+
+A real CI benchmark of 100 SHA-256 jobs (`abc` payload), two worker replicas (two threads each), eight client threads: run #10 measured 47.65 jobs/s, 12.36 ms mean recorded execution duration, and 2.10 s elapsed. Run #11 measured 38.64 jobs/s and 18.62 ms mean recorded execution duration. These are single-run lightweight workload observations, not capacity guarantees. See [testing](docs/TESTING.md) for environment and evidence.
+
 ## Screenshots
 
-Not captured: a running browser application was unavailable in the implementation environment. Capture the overview, submit job, completed detail and worker monitoring after a successful local or CI run. No mockup is presented as an actual application screenshot.
+The CI browser test captures actual Chromium screenshots of the submit form, completed job, overview, worker monitoring and mobile overview. The initial browser installation failed on Ubuntu 26.04; the workflow now uses Ubuntu 24.04. Successful captures are uploaded as the `verification-evidence` artifact on the corresponding [Actions run](https://github.com/msrajput08/Distributed-Job-Processing-System/actions). No fabricated images are used.
 
 ## Limitations and next steps
 
@@ -122,9 +127,9 @@ Not captured: a running browser application was unavailable in the implementatio
 - PostgreSQL initialization is for new volumes; introduce versioned Flyway migrations before evolving existing production schemas.
 - No rate limiting, refresh tokens, password reset, email verification, TLS termination or production secrets manager; use localhost development defaults only.
 - Redis DLQ notification stream and database history require retention policy for long-running deployments; replay is DB-driven.
-- Dashboard recent activity uses the latest eight jobs, not a full historical analytics store. Search by ID is scoped to the displayed page; type/status filters are server-side. Sorting is newest first.
-- npm direct dependencies are pinned; generate and commit a lockfile after installing dependencies to improve reproducibility.
-- Actual runtime, UI screenshots and measured performance remain to be verified.
+- Dashboard recent activity shows the latest eight jobs; a separate owner-scoped 14-day chart counts completed and dead-letter events. Search uses UUID prefixes across all matching rows; sorting is newest/oldest.
+- npm dependency lockfile is committed and CI/Docker use npm ci. The production npm audit passed; this is not a comprehensive security certification.
+- Real API integration and lightweight workload benchmarks passed. Browser and extended crash-recovery outcomes must be checked in the latest CI run.
 
 ## Documentation
 

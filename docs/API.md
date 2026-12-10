@@ -7,8 +7,9 @@ Base /api. JSON requests/responses. Auth responses contain token, email and role
 | POST | /auth/register | Register, 201 |
 | POST | /auth/login | Authenticate, 200 |
 | POST | /jobs | Submit, 202 |
-| GET | /jobs?status=&type=&page=0&size=20 | Filter paginated jobs, newest first |
+| GET | /jobs?status=&type=&query=&order=newest&page=0&size=20 | Filter paginated jobs by status/type/UUID prefix; sort newest or oldest |
 | GET | /jobs/{id} | Job and events |
+| GET | /jobs/history | Owner-scoped 14-day UTC completion and dead-letter event counts |
 | GET | /jobs/stats | Owner-scoped counts, success rate and average completion duration |
 | GET | /jobs/worker-count | Active worker count |
 | POST | /jobs/{id}/cancel | Cancel queued, scheduled or retrying job |

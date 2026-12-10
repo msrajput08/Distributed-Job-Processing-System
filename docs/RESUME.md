@@ -1,11 +1,7 @@
-# Resume bullets — JobFlow
+# JobFlow — resume project
 
-Use only after you have personally built, run, and demonstrated the relevant features. These describe the committed source, not verified runtime or measured performance.
+- Developed a Java 21/Spring Boot distributed background-job platform using PostgreSQL, Redis Streams consumer groups, JWT-secured REST APIs and a React monitoring dashboard with job filtering and execution analytics.
+- Implemented scheduled and priority-based execution, database-backed idempotency, exponential-backoff retries, dead-letter replay, and worker heartbeat monitoring; validated producer-worker processing, Redis outage recovery, and worker restart with two Docker worker replicas.
+- Automated Maven/JUnit/Mockito and frontend CI checks, with 19 passing unit tests and live integration scenarios; benchmarked 100 SHA-256 jobs with eight concurrent clients and two worker replicas at 47.65 jobs/second in a recorded CI run.
 
-- Developed a Java 21 and Spring Boot distributed job-processing application with PostgreSQL persistence, REST APIs, JWT authentication and a React monitoring dashboard.
-- Implemented asynchronous execution using Redis Streams consumer groups, priority queues, scheduled dispatch, exponential-backoff retries, dead-letter replay and database-backed idempotent state transitions.
-- Designed configurable worker concurrency, heartbeat tracking, execution history and five real data-processing handlers; authored Docker Compose configuration, JUnit/Mockito tests and GitHub Actions integration checks.
-
-Suggested stack: Java, Spring Boot, Spring Security, Redis, PostgreSQL, React, REST API, Docker, Maven, JUnit, GitHub Actions.
-
-Do not claim passing tests, throughput, latency, deployment, exactly-once processing or production uptime until supported by real results.
+Evidence: [run #3](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48589599632), [run #10](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48590058378), [run #11](https://github.com/msrajput08/Distributed-Job-Processing-System/actions/runs/48590436420). The benchmark is a specific lightweight workload, not a production SLA. Do not claim exactly-once processing or unsupported security/coverage metrics. See docs/TESTING.md for verification details.

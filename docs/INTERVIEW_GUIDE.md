@@ -108,10 +108,10 @@ Completed divided by completed plus failed/dead-letter jobs, based on current st
 Unit-test lease expiry and duplicate claims; run real stop/restart, Redis outage and duplicate-delivery scenarios in Compose.
 
 ### 36. What did you benchmark?
-No measured throughput is claimed at initial implementation; load.py measures real jobs when services are running.
+CI run #10 measured 47.65 jobs/s for 100 tiny SHA-256 jobs, eight clients and two worker replicas; run #11 measured 38.64 jobs/s. These observations do not establish maximum throughput or a production SLA.
 
 ### 37. What are key limitations?
-Fixed leases, one producer baseline, no production TLS/rate limits/retention, page-local ID search, and verification pending.
+Fixed leases, one producer baseline, no production TLS/rate limits/retention, UUID-prefix search rather than arbitrary full-text search, and no comprehensive production security assessment.
 
 ### 38. How would you improve the system?
 Add renewable leases, a dedicated outbox, fair scheduling, versioned migrations, retention and production security after measuring need.
