@@ -13,6 +13,8 @@ public interface JobRepository extends JpaRepository<Job,UUID> {
  Page<Job> search(@Param("admin") boolean admin,@Param("owner") UUID owner,@Param("status") Job.Status status,@Param("type") Job.Type type,Pageable page);
  @Query("select j.id from Job j where ((j.status in :states and j.dueAt<=:now and (j.publishedAt is null or j.publishedAt<:stale)) or (j.status=:processing and j.leaseUntil<:now)) order by j.dueAt")
  List<UUID> dispatchable(@Param("states") Collection<Job.Status> states,@Param("processing") Job.Status processing,@Param("now") Instant now,@Param("stale") Instant stale,Pageable page);
+ @Query("select j.id from Job j where j.status=:status and j.publishedAt is null order by j.updatedAt")
+ List<UUID> unpublishedDeadLetters(@Param("status") Job.Status status,Pageable page);
  @Query("select j.status,count(j) from Job j where (:admin=true or j.ownerId=:owner) group by j.status")
  List<Object[]> counts(@Param("admin") boolean admin,@Param("owner") UUID owner);
  @Query("select avg(j.durationMs) from Job j where (:admin=true or j.ownerId=:owner) and j.status=:status")

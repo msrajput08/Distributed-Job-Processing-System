@@ -20,7 +20,7 @@ public class JobHandlers {
   Object result=switch(type){
    case SHA256 -> Map.of("sha256",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text(p,"text").getBytes(StandardCharsets.UTF_8))));
    case TEXT_ANALYSIS -> analyze(text(p,"text"));
-   case JSON_TRANSFORM -> {JsonNode value=mapper.readTree(text(p,"json"));if(value==null)throw new IllegalArgumentException("Empty JSON");yield Map.of("valid",true,"value",value,"pretty",mapper.writerWithDefaultPrettyPrinter().writeValueAsString(value));}
+   case JSON_TRANSFORM -> {JsonNode value=mapper.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(text(p,"json"));if(value==null)throw new IllegalArgumentException("Empty JSON");yield Map.of("valid",true,"value",value,"pretty",mapper.writerWithDefaultPrettyPrinter().writeValueAsString(value));}
    case CSV_SUMMARY -> csv(text(p,"csv"));
    case AGGREGATE -> aggregate(p.get("values"));
   };

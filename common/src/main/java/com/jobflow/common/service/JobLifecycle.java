@@ -45,11 +45,12 @@ public class JobLifecycle {
  @Transactional public Optional<Job.Priority> prepare(UUID id){
   Job j=jobs.lock(id).orElse(null);Instant now=Instant.now();
   if(j==null)return Optional.empty();
-  if(j.status==PROCESSING && j.leaseUntil!=null && j.leaseUntil.isBefore(now)){fail(j,"Worker lease expired",now);return Optional.empty();}
+  if(j.status==PROCESSING && j.leaseUntil!=null && j.leaseUntil.isBefore(now)){workers.failure(j.workerId);fail(j,"Worker lease expired",now);return Optional.empty();}
   if(j.dueAt.isAfter(now)|| (j.publishedAt!=null && j.publishedAt.isAfter(now.minusSeconds(60))))return Optional.empty();
   if(j.status==SCHEDULED||j.status==RETRYING)move(j,QUEUED,"Ready for dispatch");
   return j.status==QUEUED?Optional.of(j.priority):Optional.empty();
  }
  @Transactional public void published(UUID id){jobs.lock(id).filter(j->j.status==QUEUED).ifPresent(j->j.publishedAt=Instant.now());}
+ @Transactional public void markDeadLetterPublished(UUID id){jobs.lock(id).filter(j->j.status==DEAD_LETTER).ifPresent(j->j.publishedAt=Instant.now());}
  @Transactional public void heartbeat(String id){workers.upsertHeartbeat(id,Instant.now());}
 }

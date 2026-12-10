@@ -22,13 +22,12 @@ public class WorkerLoop {
  public WorkerLoop(StringRedisTemplate redis,Streams streams,JobLifecycle lifecycle,JobHandlers handlers,@Value("${jobflow.concurrency}") int concurrency){
   this.redis=redis;this.streams=streams;this.lifecycle=lifecycle;this.handlers=handlers;if(concurrency<1||concurrency>16)throw new IllegalArgumentException("Worker concurrency must be 1–16");this.concurrency=concurrency;
  }
- @PostConstruct void start(){pool=Executors.newFixedThreadPool(concurrency);for(int i=0;i<concurrency;i++){String consumer=id+"-"+i;pool.submit(()->loop(consumer));}}
+ @PostConstruct void start(){lifecycle.heartbeat(id);pool=Executors.newFixedThreadPool(concurrency);for(int i=0;i<concurrency;i++){String consumer=id+"-"+i;pool.submit(()->loop(consumer));}}
  @PreDestroy void stop(){pool.shutdownNow();}
  @Scheduled(fixedDelay=5000) public void heartbeat(){lifecycle.heartbeat(id);}
  private void loop(String consumer){
   while(!Thread.currentThread().isInterrupted()){
    try{
-    lifecycle.heartbeat(id);
     boolean worked=false;
     for(Job.Priority priority:List.of(Job.Priority.HIGH,Job.Priority.NORMAL,Job.Priority.LOW)){
      streams.ensure(priority);String key=Streams.key(priority);
