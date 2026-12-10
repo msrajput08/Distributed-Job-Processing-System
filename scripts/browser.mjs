@@ -30,7 +30,7 @@ try {
  await page.screenshot({path:'evidence/completed-job.png',fullPage:true});
  await page.getByRole('link',{name:'Overview',exact:true}).click();
  await page.getByRole('heading',{name:'Status distribution'}).waitFor();
- await page.getByText('SHA256',{exact:false}).first().waitFor();
+ await page.getByRole('cell',{name:'Sha256',exact:true}).first().waitFor();
  await page.screenshot({path:'evidence/overview.png',fullPage:true});
  await page.getByRole('button',{name:'Sign out'}).click();
  await page.getByRole('heading',{name:'Welcome back'}).waitFor();
