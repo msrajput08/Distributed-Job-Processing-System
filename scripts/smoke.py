@@ -34,12 +34,27 @@ def main():
     job=submit(token)
     done=wait(token,job,"COMPLETED")
     assert json.loads(done["job"]["result"])["sha256"]=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    for kind,payload,key,value in [
+        ("CSV_SUMMARY",{"csv":"a,b\n1,2\n3,4"},"rows",2),
+        ("TEXT_ANALYSIS",{"text":"one one two"},"words",3),
+        ("JSON_TRANSFORM",{"json":"{\"ok\":true}"},"valid",True),
+        ("AGGREGATE",{"values":[1,2,3]},"sum",6)]:
+        processed=wait(token,submit(token,kind,payload,priority="HIGH"),"COMPLETED")
+        assert json.loads(processed["job"]["result"])[key]==value
+    req("/jobs","POST",{"type":"SHA256","priority":"NORMAL","payload":{}},token,400)
     req("/jobs/"+job,token=other,expected=404)
     req("/jobs/"+job+"/cancel","POST",token=other,expected=404)
     bad=submit(token,"AGGREGATE",{"values":[1,"invalid"]})
     exhausted=wait(token,bad,"DEAD_LETTER")
     assert exhausted["job"]["attempts"]==2
     assert "RETRYING" in [x["status"] for x in exhausted["history"]]
+    if os.environ.get("COMPOSE_TESTS")=="1":
+        deadline=time.monotonic()+15
+        while time.monotonic()<deadline:
+            raw=subprocess.check_output(["docker","compose","exec","-T","redis","redis-cli","--raw","XRANGE","jobflow:dead-letter","-","+"],text=True)
+            if bad in raw:break
+            time.sleep(.5)
+        else:raise AssertionError("Dead-letter notification missing")
     req("/jobs/"+bad+"/replay","POST",token=token)
     wait(token,bad,"DEAD_LETTER")
     due=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(seconds=12)).isoformat()
@@ -56,11 +71,17 @@ def main():
         compose("exec","-T","redis","redis-cli","XADD","jobflow:jobs:normal","*","jobId",job)
         time.sleep(3)
         assert req("/jobs/"+job,token=token)["job"]["attempts"]==1
+        compose("stop","redis")
+        outage=submit(token)
+        time.sleep(2)
+        assert req("/jobs/"+outage,token=token)["job"]["status"]=="QUEUED"
+        compose("start","redis")
+        wait(token,outage,"COMPLETED",90)
         compose("stop","worker")
         queued=submit(token)
         time.sleep(2)
         assert req("/jobs/"+queued,token=token)["job"]["status"]=="QUEUED"
-        compose("up","-d","--scale","worker=2","worker")
+        compose("up","-d","--wait","--wait-timeout","120","--scale","worker=2","worker")
         wait(token,queued,"COMPLETED",90)
         if os.environ.get("ADMIN_EMAIL") and os.environ.get("ADMIN_PASSWORD"):
             admin=req("/auth/login","POST",{"email":os.environ["ADMIN_EMAIL"],"password":os.environ["ADMIN_PASSWORD"]})["token"]
@@ -70,5 +91,8 @@ def main():
                 time.sleep(1)
             else:raise AssertionError("Two active workers not observed")
             req("/jobs/"+job,token=admin)
+    stats=req("/jobs/stats",token=token)
+    assert stats["completed"]>=22 and stats["counts"]["CANCELLED"]==1
+    assert stats["counts"]["DEAD_LETTER"]==1
     print("Smoke assertions passed")
 if __name__=="__main__":main()

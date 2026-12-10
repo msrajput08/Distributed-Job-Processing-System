@@ -39,7 +39,7 @@ services:
       redis: {condition: service_healthy}
     ports: ["127.0.0.1:8080:8080"]
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8080'"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8080'"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -55,7 +55,7 @@ services:
     depends_on:
       producer: {condition: service_healthy}
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8081'"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8081'"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -65,7 +65,7 @@ services:
     depends_on:
       producer: {condition: service_healthy}
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost/"]
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/ | grep -q JobFlow"]
       interval: 10s
       timeout: 5s
       retries: 10

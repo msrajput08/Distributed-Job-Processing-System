@@ -25,6 +25,7 @@ public class AuthController {
   Account a=new Account();a.id=UUID.randomUUID();a.email=email;a.passwordHash=passwords.encode(c.password());a.role="USER";accounts.saveAndFlush(a);return session(a);
  }
  @PostMapping("/login") public Session login(@Valid @RequestBody Credentials c){
+  if(c.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials");
   Account a=accounts.findByEmail(c.email().strip().toLowerCase(Locale.ROOT)).orElse(null);
   if(a==null || !passwords.matches(c.password(),a.passwordHash))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials");
   return session(a);
