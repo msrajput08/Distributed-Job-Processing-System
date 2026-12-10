@@ -26,10 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Generate dependency lockfile
-        run: |
-          npm install --package-lock-only --no-audit --no-fund
-          node -e 'const s=require("fs").readFileSync("package-lock.json","utf8");for(let i=0;i<s.length;i+=1000)console.log("LOCKCHUNK:"+JSON.stringify(s.slice(i,i+1000)))'
       - run: npm ci --no-audit --no-fund
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
@@ -69,6 +65,7 @@ jobs:
           lscpu > evidence/environment.txt
           free -h >> evidence/environment.txt
           docker compose images >> evidence/environment.txt
+          set -o pipefail
           python3 scripts/load.py --jobs 100 --clients 8 | tee evidence/benchmark.json
       - name: Browser verification and screenshots
         run: |
